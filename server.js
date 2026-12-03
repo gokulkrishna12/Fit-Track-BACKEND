@@ -16,14 +16,22 @@ connectDB();
 
 const app = express();
 
+const allowedOrigins = [
+    'http://localhost:5173',
+    'https://fit-track-frontend-delta.vercel.app',
+    /^https:\/\/fit-track-frontend.*\.vercel\.app$/
+];
+
+const corsOptions = {
+    origin: allowedOrigins,
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true
+};
+
 const server = http.createServer(app);
 
 const io = new Server(server, {
-    cors: {
-        origin: ["http://localhost:5173", "https://fit-track-frontend-delta.vercel.app"],
-        methods: ["GET", "POST", "PUT", "DELETE"],
-        credentials: true
-    }
+    cors: corsOptions
 });
 
 app.set('io', io);
@@ -43,18 +51,20 @@ io.on('connection', (socket) => {
 });
 
 // Middleware
-app.use(cors());
+app.use(cors(corsOptions));
 app.use(express.json());
 
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/workouts', workoutRoutes);
 
-app.use(errorHandler);
 // Basic Route to test
 app.get('/', (req, res) => {
     res.send('FitTrack API is running...');
 });
+
+// Error Handler (kept after all routes)
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
